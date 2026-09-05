@@ -562,3 +562,39 @@ CPU
 ```
 
 의 관계를 직접 실험하면서 컴퓨터의 기본 원리를 이해하는 것이다.
+
+---
+
+## 정적 메모리 vs 동적 메모리 (Stack vs Heap)
+
+### 실험으로 확인한 것
+- Stack 변수 3개: 주소가 4바이트씩 촘촘 (int 크기만큼 붙음)
+- Heap 변수 3개: 주소가 32바이트씩 벌어짐 (malloc 헤더 + 정렬 때문)
+- Stack 대역: 0x7ff... (높은 주소) / Heap 대역: 0x64... (낮은 주소)
+- /proc/PID/maps 로 각 변수가 실제 [stack]/[heap] 영역 안에 있음을 확인
+- Heap은 영역 앞쪽(아래), Stack은 영역 뒤쪽(위) → 서로 마주 보며 자람
+
+### 정적(Static) = Stack
+- 크기/수명이 컴파일 시점에 이미 결정됨
+- 컴파일러가 자동으로 자리 잡고, 함수 끝나면 자동 정리
+- 예: int age = 30; int scores[10];
+
+### 동적(Dynamic) = Heap
+- 실행 중(runtime)에 malloc으로 직접 요청
+- free로 직접 반납해야 함 (자동 아님)
+- 언제 쓰나:
+  1. 크기를 실행해봐야 아는 경우 (사용자 입력 등)
+  2. 함수가 끝나도 데이터가 살아있어야 하는 경우
+  3. 데이터가 매우 큰 경우 (Stack overflow 방지)
+
+### malloc / free 규칙
+- malloc 하나당 free 하나 (짝 맞추기)
+- free는 힙 공간을 반납하는 것 (포인터 변수 자체가 아님)
+- 안 치우면 → Memory Leak
+- 두 번 치우면 → Double Free
+- 치우고도 쓰면 → Use-after-free
+- 습관: free 후 포인터를 NULL로 (free(p); p = NULL;)
+
+### 참고
+- Python/JavaScript는 Garbage Collector가 자동으로 치워줌
+- 임베디드(STM32/FreeRTOS)는 오히려 malloc 회피 (조각화/실시간성 문제) → 정적 할당 선호
